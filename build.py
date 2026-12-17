@@ -592,3 +592,25 @@ def build():
 
 if __name__ == "__main__":
     build()
+
+
+# GOOGLE_SEARCH_CONSOLE_POST_BUILD_INJECTION
+from pathlib import Path as _GSCPath
+import re as _GSCRe
+
+_gsc_index = _GSCPath("dist/index.html")
+if _gsc_index.exists():
+    _gsc_html = _gsc_index.read_text(encoding="utf-8")
+    _gsc_tag = '<meta name="google-site-verification" content="bNEd929pKWnv3eiyLRpK56n4W0SSEIggL_geAzB2jk4" />'
+    _gsc_html = _GSCRe.sub(
+        r'<meta\s+name=["\']google-site-verification["\'][^>]*>\s*',
+        '', _gsc_html, flags=_GSCRe.I
+    )
+    if not _GSCRe.search(r'</head>', _gsc_html, flags=_GSCRe.I):
+        raise SystemExit("ERROR: Homepage closing </head> not found")
+    _gsc_html = _GSCRe.sub(
+        r'</head>', lambda m: _gsc_tag + '\n' + m.group(0),
+        _gsc_html, count=1, flags=_GSCRe.I
+    )
+    _gsc_index.write_text(_gsc_html, encoding="utf-8")
+    print("Google verification tag inserted.")
