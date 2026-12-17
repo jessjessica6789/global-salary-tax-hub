@@ -614,3 +614,40 @@ if _gsc_index.exists():
     )
     _gsc_index.write_text(_gsc_html, encoding="utf-8")
     print("Google verification tag inserted.")
+
+# LAST_UPDATED_ALL_LANDING_PAGES
+from pathlib import Path as _UpdatedPath
+from datetime import datetime as _UpdatedDate, timezone as _UpdatedTimezone, timedelta as _UpdatedTimedelta
+import re as _UpdatedRe
+
+_updated_today = _UpdatedDate.now(
+    _UpdatedTimezone(_UpdatedTimedelta(hours=5, minutes=30))
+).strftime("%B %d, %Y")
+
+_updated_block = (
+    '<!-- SITE_LAST_UPDATED_START -->\n'
+    '<div id="site-last-updated" style="text-align:center;padding:14px 10px;'
+    'font-size:14px;color:#64748b;border-top:1px solid #e2e8f0;'
+    'margin-top:24px;">Last updated: ' + _updated_today + '</div>\n'
+    '<!-- SITE_LAST_UPDATED_END -->'
+)
+
+_updated_count = 0
+for _updated_page in _UpdatedPath("dist").rglob("*.html"):
+    _updated_html = _updated_page.read_text(encoding="utf-8")
+    _updated_html = _UpdatedRe.sub(
+        r'<!-- SITE_LAST_UPDATED_START -->.*?<!-- SITE_LAST_UPDATED_END -->',
+        '', _updated_html, flags=_UpdatedRe.S
+    )
+    if _UpdatedRe.search(r'</body\s*>', _updated_html, flags=_UpdatedRe.I):
+        _updated_html = _UpdatedRe.sub(
+            r'</body\s*>',
+            lambda m: _updated_block + '\n' + m.group(0),
+            _updated_html, count=1, flags=_UpdatedRe.I
+        )
+    else:
+        _updated_html += '\n' + _updated_block
+    _updated_page.write_text(_updated_html, encoding="utf-8")
+    _updated_count += 1
+
+print(f"Last updated date {_updated_today} added to {_updated_count} HTML pages.")
